@@ -10,7 +10,13 @@ import {
   safeFilename,
   triggerBlobDownload,
 } from "@/lib/format";
-import { computeMinuteBuckets, computeRideStats, loadRides, saveRides } from "@/lib/rides";
+import { computeMinuteBuckets, computeRideStats } from "@/lib/rides";
+import {
+  createRide,
+  deleteRideApi,
+  fetchRides,
+  renameRideApi,
+} from "@/lib/rides-client";
 import { buildTcxXml, parseTcxXml } from "@/lib/tcx";
 import type { ChartResolution, ChartSeriesVisibility, Ride } from "@/lib/types";
 import { RideChart } from "./RideChart";
@@ -21,6 +27,7 @@ export function AnalysisApp() {
   const { showToast } = useToast();
 
   const [rides, setRides] = useState<Ride[]>([]);
+  const [storageSource, setStorageSource] = useState<"cloud" | "local" | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [resolution, setResolution] = useState<ChartResolution>("minute");
   const [series, setSeries] = useState<ChartSeriesVisibility>({
@@ -38,14 +45,21 @@ export function AnalysisApp() {
   const [importText, setImportText] = useState("");
 
   useEffect(() => {
-    const loaded = loadRides();
-    setRides(loaded);
-    const fromQuery = searchParams.get("ride");
-    if (fromQuery && loaded.some((r) => r.id === fromQuery)) {
-      setSelectedId(fromQuery);
-    } else if (loaded.length > 0) {
-      setSelectedId(loaded[0].id);
-    }
+    let active = true;
+    void fetchRides().then(({ rides: loaded, source }) => {
+      if (!active) return;
+      setRides(loaded);
+      setStorageSource(source);
+      const fromQuery = searchParams.get("ride");
+      if (fromQuery && loaded.some((r) => r.id === fromQuery)) {
+        setSelectedId(fromQuery);
+      } else if (loaded.length > 0) {
+        setSelectedId(loaded[0].id);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [searchParams]);
 
   const selectedRide = useMemo(() => {
@@ -74,24 +88,26 @@ export function AnalysisApp() {
     setScrubIdx(null);
   };
 
-  const deleteRide = (id: string) => {
+  const deleteRide = async (id: string) => {
     const updated = rides.filter((r) => r.id !== id);
     setRides(updated);
-    saveRides(updated);
     if (selectedId === id) {
       setSelectedId(updated[0]?.id ?? null);
     }
-    showToast("Fahrt gelöscht");
+    const source = await deleteRideApi(id);
+    setStorageSource(source);
+    showToast(source === "cloud" ? "Aus Cloud gelöscht" : "Fahrt gelöscht");
   };
 
-  const renameRide = (newName: string) => {
+  const renameRide = async (newName: string) => {
     if (!selectedRide) return;
     const trimmed = newName.trim() || "D100 Training";
     const updated = rides.map((r) =>
       r.id === selectedRide.id ? { ...r, name: trimmed } : r
     );
     setRides(updated);
-    saveRides(updated);
+    const source = await renameRideApi(selectedRide.id, trimmed);
+    setStorageSource(source);
   };
 
   const toggleSeries = (key: keyof ChartSeriesVisibility) => {
@@ -147,7 +163,7 @@ export function AnalysisApp() {
     reader.readAsText(file);
   };
 
-  const handleImportSubmit = () => {
+  const handleImportSubmit = async () => {
     const raw = importText.trim();
     if (!raw) {
       showToast("Bitte Datei wählen oder Text einfügen", "err");
@@ -170,11 +186,15 @@ export function AnalysisApp() {
       }
       const updated = [ride, ...rides];
       setRides(updated);
-      saveRides(updated);
       selectRide(ride.id);
       setImportModalOpen(false);
       setImportText("");
-      showToast("Training importiert", "ok");
+      const source = await createRide(ride);
+      setStorageSource(source);
+      showToast(
+        source === "cloud" ? "In Cloud importiert" : "Training importiert",
+        "ok"
+      );
     } catch (e) {
       showToast(`Import-Fehler: ${(e as Error).message}`, "err");
     }
@@ -221,7 +241,27 @@ export function AnalysisApp() {
         <aside className="ride-sidebar">
           <div className="sidebar-head">
             <span>Fahrten</span>
-            <span className="tabular">{rides.length}</span>
+            <span className="tabular" style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
+              {storageSource && (
+                <span
+                  title={
+                    storageSource === "cloud"
+                      ? "Mit Postgres-Datenbank synchronisiert"
+                      : "Nur lokal in diesem Browser gespeichert"
+                  }
+                  style={{
+                    fontSize: 9,
+                    padding: "1px 5px",
+                    borderRadius: 4,
+                    border: "1px solid var(--border)",
+                    color: storageSource === "cloud" ? "var(--green)" : "var(--dim)",
+                  }}
+                >
+                  {storageSource === "cloud" ? "CLOUD" : "LOKAL"}
+                </span>
+              )}
+              {rides.length}
+            </span>
           </div>
           <div className="ride-list">
             {rides.length === 0 ? (

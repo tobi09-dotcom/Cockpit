@@ -18,7 +18,7 @@ import {
   sleep,
 } from "@/lib/bluetooth";
 import { fmtClock, fmtDuration } from "@/lib/format";
-import { loadRides, saveRides } from "@/lib/rides";
+import { createRide, fetchRides } from "@/lib/rides-client";
 import type { Ride, RideSample, SensorStatus } from "@/lib/types";
 import { useToast } from "./ToastProvider";
 
@@ -149,7 +149,7 @@ export function CockpitApp() {
 
   // Load saved rides count & start 1 Hz engine
   useEffect(() => {
-    setRideCount(loadRides().length);
+    void fetchRides().then(({ rides }) => setRideCount(rides.length));
     setClock(fmtClock(new Date()));
 
     const onVisibility = () => {
@@ -485,7 +485,7 @@ export function CockpitApp() {
     }
   };
 
-  const stopAndSaveRide = () => {
+  const stopAndSaveRide = async () => {
     const s = stateRef.current;
     if (!s.isRunning) return;
     s.isRunning = false;
@@ -515,12 +515,9 @@ export function CockpitApp() {
       samples: s.samples.slice(),
     };
 
-    const existing = loadRides();
-    const updated = [newRide, ...existing];
-    if (!saveRides(updated)) {
-      showToast("Speicher voll – ältere Fahrten löschen", "err");
-    }
-    setRideCount(updated.length);
+    const source = await createRide(newRide);
+    const { rides: latest } = await fetchRides();
+    setRideCount(latest.length);
 
     s.elapsedSec = 0;
     s.samples = [];
@@ -538,7 +535,10 @@ export function CockpitApp() {
     setAvgHr(null);
     setAvgRpm(null);
 
-    showToast("Training gespeichert", "ok");
+    showToast(
+      source === "cloud" ? "In Cloud gespeichert" : "Lokal gespeichert",
+      "ok"
+    );
     router.push(`/analysis?ride=${encodeURIComponent(newRide.id)}`);
   };
 
