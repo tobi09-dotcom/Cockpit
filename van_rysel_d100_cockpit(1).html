@@ -1,0 +1,2513 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Van Rysel D100 Cockpit</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --card: #141418;
+    --card-alt: #1a1a20;
+    --border: #27272a;
+    --border-hi: #3f3f46;
+    --text: #fafafa;
+    --muted: #a1a1aa;
+    --dim: #71717a;
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --rose: #f43f5e;
+    --rose-soft: rgba(244, 63, 94, 0.14);
+    --cyan: #06b6d4;
+    --cyan-soft: rgba(6, 182, 212, 0.14);
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.16);
+    --danger: #ef4444;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  /* Safe-area wrapper */
+  .app-shell {
+    width: 100%;
+    height: 100%;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .view {
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  .view.active {
+    display: flex;
+  }
+
+  /* ================= TOP BAR ================= */
+  .topbar {
+    height: 44px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 10px;
+    background: #0d0d11;
+    border-bottom: 1px solid var(--border);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  .topbar-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .sensor-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 9px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+    white-space: nowrap;
+  }
+  .sensor-btn:active { transform: scale(0.96); }
+  .sensor-btn.connected {
+    color: var(--text);
+    border-color: rgba(34, 197, 94, 0.45);
+    background: rgba(34, 197, 94, 0.1);
+  }
+  .sensor-btn.connecting {
+    color: var(--amber);
+    border-color: rgba(245, 158, 11, 0.5);
+  }
+  .led {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #52525b;
+    flex-shrink: 0;
+  }
+  .sensor-btn.connected .led {
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+  }
+  .sensor-btn.connecting .led {
+    background: var(--amber);
+    animation: blink 0.8s infinite;
+  }
+  @keyframes blink { 50% { opacity: 0.25; } }
+
+  .time-cluster {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0 12px;
+    height: 30px;
+  }
+  .time-item {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .time-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--dim);
+  }
+  .time-val {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .time-val.recording {
+    color: var(--amber);
+  }
+  .time-sep {
+    width: 1px;
+    height: 14px;
+    background: var(--border);
+  }
+
+  .pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+  .pill-btn:active { transform: scale(0.96); }
+  .pill-btn.demo-on {
+    background: var(--amber-soft);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: var(--amber);
+  }
+  .pill-btn.primary {
+    background: var(--green);
+    border-color: var(--green);
+    color: #052e16;
+  }
+  .pill-btn.paused {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #1c1917;
+  }
+  .pill-btn.stop {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+  }
+  .pill-btn.stop:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--border-hi);
+    color: var(--text);
+    font-size: 10px;
+    font-weight: 800;
+  }
+
+  /* ================= LIVE COCKPIT GRID ================= */
+  .cockpit-main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 210px;
+    gap: 8px;
+    padding: 8px 10px;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .metric-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .metric-card.hero-watt {
+    border-color: rgba(245, 158, 11, 0.35);
+    background: linear-gradient(145deg, #161410 0%, var(--card) 65%);
+  }
+  .metric-card.card-hr {
+    border-color: rgba(244, 63, 94, 0.25);
+  }
+  .metric-card.card-rpm {
+    border-color: rgba(6, 182, 212, 0.25);
+  }
+
+  .metric-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .metric-label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .metric-sub {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .metric-sub strong {
+    color: var(--muted);
+  }
+
+  .metric-body {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin: auto 0;
+  }
+  .metric-value {
+    font-size: clamp(44px, 11vh, 84px);
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+  }
+  .metric-unit {
+    font-size: clamp(14px, 3vh, 22px);
+    font-weight: 800;
+    color: var(--dim);
+  }
+
+  .val-amber { color: var(--amber); }
+  .val-white { color: #fef3c7; }
+  .val-rose  { color: var(--rose); }
+  .val-cyan  { color: var(--cyan); }
+
+  /* ================= RIGHT ERG CONTROL COLUMN ================= */
+  .erg-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .erg-header {
+    text-align: center;
+    padding: 4px 2px 2px;
+  }
+  .erg-title {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+  .erg-target-readout {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 2px;
+  }
+  .erg-target-num {
+    font-size: clamp(32px, 7.5vh, 46px);
+    font-weight: 900;
+    color: var(--amber);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .erg-target-unit {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+
+  .step-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+  }
+  .step-btn {
+    height: 28px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .step-btn.active {
+    background: var(--amber);
+    color: #18181b;
+  }
+
+  .erg-buttons {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .erg-btn {
+    flex: 1;
+    min-height: 54px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-hi);
+    background: var(--card-alt);
+    color: var(--text);
+    font-size: clamp(28px, 6.5vh, 40px);
+    font-weight: 900;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.1s, transform 0.08s;
+  }
+  .erg-btn.plus {
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.12));
+    border-color: rgba(245, 158, 11, 0.5);
+    color: var(--amber);
+  }
+  .erg-btn.minus {
+    background: linear-gradient(180deg, #202027, #17171c);
+    color: var(--text);
+  }
+  .erg-btn:active {
+    transform: scale(0.96);
+    filter: brightness(1.18);
+  }
+
+  /* Portrait / Narrow screen fallback */
+  @media (max-width: 640px) and (orientation: portrait) {
+    .topbar {
+      height: auto;
+      flex-wrap: wrap;
+      padding: 6px 8px;
+      gap: 6px;
+    }
+    .cockpit-main {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr auto;
+    }
+    .erg-panel {
+      padding: 10px;
+    }
+    .erg-buttons {
+      flex-direction: row-reverse;
+    }
+    .erg-btn {
+      min-height: 60px;
+    }
+  }
+
+  /* ================= ANALYSIS & HISTORY VIEW ================= */
+  .analysis-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px;
+  }
+
+  .analysis-layout {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+
+  @media (max-width: 780px) {
+    .analysis-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+  }
+
+  .panel-title {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Saved rides list */
+  .ride-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 520px;
+    overflow-y: auto;
+  }
+  .ride-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 10px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .ride-item.active {
+    border-color: var(--amber);
+    background: rgba(245, 158, 11, 0.08);
+  }
+  .ride-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .ride-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ride-date {
+    font-size: 11px;
+    color: var(--dim);
+    margin-bottom: 5px;
+  }
+  .ride-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .ride-stats span.w { color: var(--amber); }
+  .ride-stats span.h { color: var(--rose); }
+  .ride-stats span.r { color: var(--cyan); }
+
+  .icon-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--dim);
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .icon-btn:hover {
+    color: var(--text);
+    background: var(--card-alt);
+    border-color: var(--border);
+  }
+  .icon-btn.del:hover {
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.4);
+  }
+
+  /* Analysis Right Column */
+  .analysis-main {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .ride-header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ride-title-input {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 800;
+    padding: 3px 6px;
+    margin-left: -6px;
+    min-width: 200px;
+    max-width: 100%;
+    font-family: var(--font-sans);
+  }
+  .ride-title-input:focus {
+    outline: none;
+    background: var(--bg);
+    border-color: var(--amber);
+  }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    gap: 6px;
+  }
+  .kpi-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 9px;
+  }
+  .kpi-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 3px;
+  }
+  .kpi-val {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  /* Chart Controls & Readout */
+  .chart-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .seg-group {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .seg-btn.active {
+    background: var(--card-alt);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--border-hi);
+  }
+
+  .series-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .series-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--dim);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .series-chip.on {
+    color: var(--text);
+    border-color: var(--border-hi);
+    background: var(--card-alt);
+  }
+  .chip-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .scrub-readout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .scrub-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .canvas-wrap {
+    width: 100%;
+    height: 250px;
+    position: relative;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    touch-action: none;
+  }
+  canvas#analysisCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* Export Toolbar */
+  .export-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .export-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-hi);
+    background: var(--card-alt);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .export-btn.accent {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #18181b;
+  }
+  .export-btn:active { transform: scale(0.97); }
+
+  /* Minute Table */
+  .table-wrap {
+    max-height: 280px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+  }
+  table.min-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  table.min-table thead th {
+    position: sticky;
+    top: 0;
+    background: #121216;
+    color: var(--dim);
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    text-align: right;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  table.min-table thead th:first-child { text-align: left; }
+  table.min-table tbody tr {
+    border-bottom: 1px solid #1c1c22;
+    cursor: pointer;
+  }
+  table.min-table tbody tr:hover { background: rgba(255,255,255,0.03); }
+  table.min-table tbody tr.selected {
+    background: rgba(245, 158, 11, 0.16);
+  }
+  table.min-table tbody td {
+    padding: 6px 10px;
+    text-align: right;
+    font-weight: 700;
+    color: var(--text);
+  }
+  table.min-table tbody td:first-child {
+    text-align: left;
+    color: var(--muted);
+  }
+
+  /* ================= MODALS ================= */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: var(--card);
+    border: 1px solid var(--border-hi);
+    border-radius: var(--radius);
+    width: 100%;
+    max-width: 540px;
+    max-height: 90dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .modal-body {
+    padding: 12px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modal-foot {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  textarea.code-area {
+    width: 100%;
+    min-height: 150px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 8px;
+    resize: vertical;
+  }
+  textarea.code-area:focus {
+    outline: none;
+    border-color: var(--amber);
+    color: var(--text);
+  }
+  input[type="file"].file-input {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ================= TOAST ================= */
+  .toast-wrap {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+    max-width: 92vw;
+  }
+  .toast {
+    background: #18181b;
+    border: 1px solid var(--border-hi);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    text-align: center;
+  }
+  .toast.ok { border-color: rgba(34, 197, 94, 0.6); color: #86efac; }
+  .toast.err { border-color: rgba(239, 68, 68, 0.6); color: #fca5a5; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ==================== COCKPIT VIEW ==================== -->
+  <section id="viewCockpit" class="view active">
+    <header class="topbar">
+      <!-- Left: 3 BLE Sensor Buttons -->
+      <div class="topbar-group">
+        <button id="btnBleD100" class="sensor-btn" type="button" onclick="toggleD100()">
+          <span class="led"></span><span>D100</span>
+        </button>
+        <button id="btnBleHr" class="sensor-btn" type="button" onclick="toggleHr()">
+          <span class="led"></span><span>Puls</span>
+        </button>
+        <button id="btnBleRpm" class="sensor-btn" type="button" onclick="toggleCsc()">
+          <span class="led"></span><span>RPM</span>
+        </button>
+      </div>
+
+      <!-- Center: Clock & Elapsed Time -->
+      <div class="time-cluster tabular">
+        <div class="time-item">
+          <span class="time-lbl">Uhrzeit</span>
+          <span id="clockVal" class="time-val">--:--</span>
+        </div>
+        <div class="time-sep"></div>
+        <div class="time-item">
+          <span class="time-lbl">Zeit</span>
+          <span id="elapsedVal" class="time-val">00:00</span>
+        </div>
+      </div>
+
+      <!-- Right: Demo, History, Transport -->
+      <div class="topbar-group">
+        <button id="btnDemo" class="pill-btn" type="button" onclick="toggleDemo()">Demo</button>
+        <button id="btnHistory" class="pill-btn" type="button" onclick="openAnalysisView()">
+          <span>Verlauf</span>
+          <span id="rideCountBadge" class="badge tabular">0</span>
+        </button>
+        <button id="btnStartPause" class="pill-btn primary" type="button" onclick="toggleStartPause()">Start</button>
+        <button id="btnStopSave" class="pill-btn stop" type="button" onclick="stopAndSaveRide()" disabled>Stop</button>
+      </div>
+    </header>
+
+    <main class="cockpit-main">
+      <!-- Left/Center: 2x2 Metrics Grid -->
+      <div class="metrics-grid">
+        <div class="metric-card hero-watt">
+          <div class="metric-head">
+            <span class="metric-label">Aktuelle Watt</span>
+            <span class="metric-sub tabular">Ziel: <strong id="subTargetW">150 W</strong></span>
+          </div>
+          <div class="metric-body">
+            <span id="valLiveWatt" class="metric-value val-amber tabular">0</span>
+            <span class="metric-unit">W</span>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-head">
+            <span class="metric-label">Ø Watt</span>
+            <span class="metric-sub tabular">Max: <strong id="subMaxW">0 W</strong></span>
+          </div>
+          <div class="metric-body">
+            <span id="valAvgWatt" class="metric-value val-white tabular">0</span>
+            <span class="metric-unit">W</span>
+          </div>
+        </div>
+
+        <div class="metric-card card-hr">
+          <div class="metric-head">
+            <span class="metric-label">Puls</span>
+            <span class="metric-sub tabular">Ø <strong id="subAvgHr">--</strong></span>
+          </div>
+          <div class="metric-body">
+            <span id="valLiveHr" class="metric-value val-rose tabular">--</span>
+            <span class="metric-unit">BPM</span>
+          </div>
+        </div>
+
+        <div class="metric-card card-rpm">
+          <div class="metric-head">
+            <span class="metric-label">Trittfrequenz</span>
+            <span class="metric-sub tabular">Ø <strong id="subAvgRpm">--</strong></span>
+          </div>
+          <div class="metric-body">
+            <span id="valLiveRpm" class="metric-value val-cyan tabular">0</span>
+            <span class="metric-unit">RPM</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Dedicated ERG Target Power Control -->
+      <aside class="erg-panel">
+        <div class="erg-header">
+          <div class="erg-title">Ziel-Watt (ERG)</div>
+          <div class="erg-target-readout tabular">
+            <span id="valTargetWatt" class="erg-target-num">150</span>
+            <span class="erg-target-unit">W</span>
+          </div>
+        </div>
+
+        <div class="step-toggle">
+          <button id="step5Btn" class="step-btn active" type="button" onclick="setStepSize(5)">5 W</button>
+          <button id="step10Btn" class="step-btn" type="button" onclick="setStepSize(10)">10 W</button>
+        </div>
+
+        <div class="erg-buttons">
+          <button class="erg-btn plus" type="button" onclick="changeTargetWatt(1)" aria-label="Watt erhöhen">+</button>
+          <button class="erg-btn minus" type="button" onclick="changeTargetWatt(-1)" aria-label="Watt verringern">&minus;</button>
+        </div>
+      </aside>
+    </main>
+  </section>
+
+  <!-- ==================== VERLAUF & ANALYSE VIEW ==================== -->
+  <section id="viewAnalysis" class="view">
+    <header class="topbar">
+      <div class="topbar-group">
+        <button class="pill-btn" type="button" onclick="openCockpitView()">&larr; Cockpit</button>
+        <span style="font-size:13px;font-weight:800;color:var(--text);">Verlauf &amp; Analyse</span>
+      </div>
+      <div class="topbar-group">
+        <button class="pill-btn" type="button" onclick="openImportModal()">Importieren / Einf&uuml;gen</button>
+      </div>
+    </header>
+
+    <div class="analysis-scroll">
+      <div class="analysis-layout">
+        <!-- Saved Rides List -->
+        <aside class="panel">
+          <div class="panel-title">
+            <span>Gespeicherte Fahrten</span>
+            <span id="listCountLabel" class="tabular">0</span>
+          </div>
+          <div id="rideList" class="ride-list"></div>
+        </aside>
+
+        <!-- Selected Ride Precision Analysis -->
+        <div id="analysisDetail" class="analysis-main">
+          <div class="panel">
+            <div class="ride-header-row" style="margin-bottom:10px;">
+              <div>
+                <input id="rideNameInput" class="ride-title-input" type="text" onchange="renameSelectedRide(this.value)">
+                <div id="rideDateSub" class="ride-date" style="margin:2px 0 0 0;"></div>
+              </div>
+              <div class="export-bar">
+                <button class="export-btn accent" type="button" onclick="downloadTcx()">TCX Download</button>
+                <button class="export-btn" type="button" onclick="openTcxTextModal()">TCX Text / Kopieren</button>
+                <button class="export-btn" type="button" onclick="copyChatMinutes()">Minuten f&uuml;r Chat</button>
+                <button class="export-btn" type="button" onclick="downloadJson()">JSON Backup</button>
+              </div>
+            </div>
+
+            <div class="kpi-grid tabular">
+              <div class="kpi-box"><div class="kpi-lbl">Dauer</div><div id="kpiDur" class="kpi-val">--</div></div>
+              <div class="kpi-box"><div class="kpi-lbl">&Oslash; Watt</div><div id="kpiAvgW" class="kpi-val val-amber">--</div></div>
+              <div class="kpi-box"><div class="kpi-lbl">Max Watt</div><div id="kpiMaxW" class="kpi-val">--</div></div>
+              <div class="kpi-box"><div class="kpi-lbl">&Oslash; Puls</div><div id="kpiAvgHr" class="kpi-val val-rose">--</div></div>
+              <div class="kpi-box"><div class="kpi-lbl">Max Puls</div><div id="kpiMaxHr" class="kpi-val">--</div></div>
+              <div class="kpi-box"><div class="kpi-lbl">&Oslash; RPM</div><div id="kpiAvgRpm" class="kpi-val val-cyan">--</div></div>
+              <div class="kpi-box"><div class="kpi-lbl">Arbeit</div><div id="kpiKj" class="kpi-val">--</div></div>
+            </div>
+          </div>
+
+          <!-- Interactive Canvas Graph -->
+          <div class="panel">
+            <div class="chart-toolbar">
+              <div class="seg-group">
+                <button id="resMinBtn" class="seg-btn active" type="button" onclick="setChartResolution('minute')">Minutengenau (1 Min)</button>
+                <button id="resSecBtn" class="seg-btn" type="button" onclick="setChartResolution('second')">Sekundengenau (1 Sek)</button>
+              </div>
+              <div class="series-toggles">
+                <button id="togW" class="series-chip on" type="button" onclick="toggleSeries('w')"><span class="chip-dot" style="background:var(--amber)"></span>Watt</button>
+                <button id="togHr" class="series-chip on" type="button" onclick="toggleSeries('hr')"><span class="chip-dot" style="background:var(--rose)"></span>Puls</button>
+                <button id="togRpm" class="series-chip on" type="button" onclick="toggleSeries('rpm')"><span class="chip-dot" style="background:var(--cyan)"></span>RPM</button>
+                <button id="togTarget" class="series-chip on" type="button" onclick="toggleSeries('target')"><span class="chip-dot" style="background:#71717a"></span>Ziel-W</button>
+              </div>
+            </div>
+
+            <div id="scrubReadout" class="scrub-readout tabular">
+              <span id="scrubTime" style="color:var(--muted);">Tippe oder ziehe &uuml;ber den Graph</span>
+              <div id="scrubMetrics" class="scrub-metrics"></div>
+            </div>
+
+            <div class="canvas-wrap">
+              <canvas id="analysisCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Minute-by-Minute Table -->
+          <div class="panel">
+            <div class="panel-title">
+              <span>Minutengenaue &Uuml;bersicht</span>
+              <span style="font-size:11px;font-weight:600;color:var(--dim);text-transform:none;">Zeile antippen hebt Minute im Graph hervor</span>
+            </div>
+            <div class="table-wrap">
+              <table class="min-table tabular">
+                <thead>
+                  <tr>
+                    <th>Min</th>
+                    <th>&Oslash; Watt</th>
+                    <th>Max W</th>
+                    <th>&Oslash; Puls</th>
+                    <th>&Oslash; RPM</th>
+                  </tr>
+                </thead>
+                <tbody id="minuteTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ==================== IMPORT MODAL ==================== -->
+<div id="importModal" class="modal-backdrop" onclick="if(event.target===this)closeImportModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span>Training importieren (.tcx / .json)</span>
+      <button class="icon-btn" type="button" onclick="closeImportModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input id="importFileInput" class="file-input" type="file" accept=".tcx,.xml,.json,text/xml,application/json" onchange="handleImportFile(event)">
+      <textarea id="importTextArea" class="code-area" placeholder="TCX-XML oder JSON hier einf&uuml;gen..."></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="pill-btn" type="button" onclick="closeImportModal()">Abbrechen</button>
+      <button class="pill-btn primary" type="button" onclick="parseAndImportText()">Importieren &amp; Anzeigen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TCX TEXT / COPY FALLBACK MODAL ==================== -->
+<div id="tcxModal" class="modal-backdrop" onclick="if(event.target===this)closeTcxModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span>TCX Export (Bluefy Fallback)</span>
+      <button class="icon-btn" type="button" onclick="closeTcxModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <textarea id="tcxTextArea" class="code-area" readonly></textarea>
+    </div>
+    <div class="modal-foot">
+      <a id="tcxDataLink" class="export-btn" href="#" download="workout.tcx">Data-URI Download</a>
+      <button class="export-btn accent" type="button" onclick="copyTcxText()">TCX Kopieren</button>
+      <button class="pill-btn" type="button" onclick="closeTcxModal()">Schlie&szlig;en</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TOAST CONTAINER ==================== -->
+<div id="toastWrap" class="toast-wrap"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     CONSTANTS & STATE
+     ========================================================= */
+  const STORAGE_KEY = 'd100_cockpit_rides_v1';
+  const FTMS_SVC = 0x1826;
+  const FTMS_DATA = 0x2AD2;
+  const FTMS_CTRL = 0x2AD9;
+  const HR_SVC = 0x180D;
+  const HR_MEAS = 0x2A37;
+  const CSC_SVC = 0x1816;
+  const CSC_MEAS = 0x2A5B;
+
+  const state = {
+    // Live values
+    liveWatt: 0,
+    liveHr: 0,
+    liveRpm: 0,
+    targetWatt: 150,
+    stepSize: 5,
+
+    // Workout recording
+    isRunning: false,
+    isPaused: false,
+    elapsedSec: 0,
+    rideStartIso: null,
+    samples: [], // [elapsedSec, watts, hr, rpm, targetWatts]
+    sumW: 0, countW: 0, maxW: 0,
+    sumHr: 0, countHr: 0,
+    sumRpm: 0, countRpm: 0,
+
+    // Demo mode
+    demo: false,
+    demoHrFloat: 108,
+    demoRpmFloat: 88,
+
+    // BLE handles
+    d100: { device: null, ctrlChar: null, connected: false, writeQueue: Promise.resolve(), debounceTimer: null },
+    hr:   { device: null, connected: false },
+    csc:  { device: null, connected: false, prevRevs: null, prevTime: null, lastCrankMs: 0 },
+
+    // Wake Lock
+    wakeLock: null,
+
+    // Saved rides & Analysis UI
+    rides: [],
+    selectedRideId: null,
+    chartRes: 'minute', // 'minute' | 'second'
+    series: { w: true, hr: true, rpm: true, target: true },
+    scrubIdx: null,
+    selectedMinute: null
+  };
+
+  /* =========================================================
+     HELPERS: FORMAT, TOAST, CLIPBOARD
+     ========================================================= */
+  function fmtClock(d) {
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function fmtDuration(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    if (h > 0) {
+      return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function fmtDateShort(iso) {
+    try {
+      const d = new Date(iso);
+      return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' }) +
+        ' · ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    } catch (_) {
+      return iso || '';
+    }
+  }
+
+  function toast(msg, type) {
+    const wrap = document.getElementById('toastWrap');
+    const el = document.createElement('div');
+    el.className = 'toast' + (type ? ' ' + type : '');
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.25s';
+      setTimeout(() => el.remove(), 260);
+    }, 2600);
+  }
+
+  function copyTextSafe(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function sleep(ms) {
+    return new Promise(r => setTimeout(r, ms));
+  }
+
+  /* =========================================================
+     SCREEN WAKE LOCK
+     ========================================================= */
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && !state.wakeLock) {
+        state.wakeLock = await navigator.wakeLock.request('screen');
+        state.wakeLock.addEventListener('release', () => { state.wakeLock = null; });
+      }
+    } catch (_) {}
+  }
+
+  async function releaseWakeLock() {
+    try {
+      if (state.wakeLock) {
+        await state.wakeLock.release();
+        state.wakeLock = null;
+      }
+    } catch (_) {}
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.isRunning && !state.isPaused) {
+      requestWakeLock();
+    }
+  });
+
+  /* =========================================================
+     WEB BLUETOOTH: VAN RYSEL D100 (FTMS 0x1826)
+     ========================================================= */
+  function setSensorBtnState(id, mode) {
+    const btn = document.getElementById(id);
+    btn.classList.remove('connected', 'connecting');
+    if (mode) btn.classList.add(mode);
+  }
+
+  function enqueueFtmsWrite(bytes) {
+    if (!state.d100.ctrlChar || !state.d100.connected) return Promise.resolve();
+    const payload = new Uint8Array(bytes);
+    state.d100.writeQueue = state.d100.writeQueue
+      .then(() => state.d100.ctrlChar.writeValue(payload))
+      .catch(err => console.warn('FTMS write error:', err));
+    return state.d100.writeQueue;
+  }
+
+  function sendTargetPowerDebounced(watts) {
+    if (!state.d100.connected || !state.d100.ctrlChar) return;
+    if (state.d100.debounceTimer) clearTimeout(state.d100.debounceTimer);
+    state.d100.debounceTimer = setTimeout(() => {
+      const w = Math.max(30, Math.min(600, Math.round(watts)));
+      const low = w & 0xFF;
+      const high = (w >> 8) & 0xFF;
+      enqueueFtmsWrite([0x05, low, high]);
+    }, 100);
+  }
+
+  async function toggleD100() {
+    if (state.d100.connected && state.d100.device) {
+      try { state.d100.device.gatt.disconnect(); } catch (_) {}
+      return;
+    }
+    if (!navigator.bluetooth) {
+      toast('Web Bluetooth nicht verfügbar (Bluefy nutzen)', 'err');
+      return;
+    }
+    try {
+      setSensorBtnState('btnBleD100', 'connecting');
+      const device = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [FTMS_SVC] }]
+      });
+      state.d100.device = device;
+      device.addEventListener('gattserverdisconnected', () => {
+        state.d100.connected = false;
+        state.d100.ctrlChar = null;
+        state.liveWatt = 0;
+        setSensorBtnState('btnBleD100', '');
+        renderLiveMetrics();
+        toast('D100 getrennt');
+      });
+
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(FTMS_SVC);
+
+      // Indoor Bike Data (0x2AD2)
+      const dataChar = await service.getCharacteristic(FTMS_DATA);
+      await dataChar.startNotifications();
+      dataChar.addEventListener('characteristicvaluechanged', onFtmsData);
+
+      // Control Point (0x2AD9)
+      try {
+        const ctrlChar = await service.getCharacteristic(FTMS_CTRL);
+        state.d100.ctrlChar = ctrlChar;
+        try { await ctrlChar.startNotifications(); } catch (_) {}
+        state.d100.connected = true;
+        await enqueueFtmsWrite([0x00]); // Request Control
+        await sleep(150);
+        await enqueueFtmsWrite([0x07]); // Start / Resume
+        await sleep(150);
+        const w = state.targetWatt;
+        await enqueueFtmsWrite([0x05, w & 0xFF, (w >> 8) & 0xFF]); // Set Target Power
+      } catch (ctrlErr) {
+        console.warn('FTMS Control Point:', ctrlErr);
+        state.d100.connected = true;
+      }
+
+      setSensorBtnState('btnBleD100', 'connected');
+      toast('D100 verbunden', 'ok');
+    } catch (err) {
+      setSensorBtnState('btnBleD100', '');
+      if (err && err.name !== 'NotFoundError') {
+        toast('D100 Fehler: ' + err.message, 'err');
+      }
+    }
+  }
+
+  function onFtmsData(ev) {
+    const dv = ev.target.value;
+    if (!dv || dv.byteLength < 2) return;
+    const flags = dv.getUint16(0, true);
+    let offset = 2;
+
+    // Bit 0 inverted: 0 means Instantaneous Speed IS present
+    if (!(flags & 0x0001)) offset += 2;
+    if (flags & 0x0002) offset += 2; // Avg Speed
+    if (flags & 0x0004) { // Instantaneous Cadence (0.5 RPM)
+      if (offset + 2 <= dv.byteLength) {
+        const cad = Math.round(dv.getUint16(offset, true) * 0.5);
+        // Use ONLY as fallback when no dedicated CSC sensor is connected
+        if (!state.csc.connected && !state.demo) {
+          state.liveRpm = cad;
+        }
+      }
+      offset += 2;
+    }
+    if (flags & 0x0008) offset += 2; // Avg Cadence
+    if (flags & 0x0010) offset += 3; // Total Distance (uint24)
+    if (flags & 0x0020) offset += 2; // Resistance Level
+    if (flags & 0x0040) { // Instantaneous Power (int16 LE)
+      if (offset + 2 <= dv.byteLength && !state.demo) {
+        state.liveWatt = Math.max(0, dv.getInt16(offset, true));
+      }
+      offset += 2;
+    }
+    renderLiveMetrics();
+  }
+
+  /* =========================================================
+     WEB BLUETOOTH: HEART RATE ARMBAND (0x180D)
+     ========================================================= */
+  async function toggleHr() {
+    if (state.hr.connected && state.hr.device) {
+      try { state.hr.device.gatt.disconnect(); } catch (_) {}
+      return;
+    }
+    if (!navigator.bluetooth) {
+      toast('Web Bluetooth nicht verfügbar (Bluefy nutzen)', 'err');
+      return;
+    }
+    try {
+      setSensorBtnState('btnBleHr', 'connecting');
+      const device = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [HR_SVC] }]
+      });
+      state.hr.device = device;
+      device.addEventListener('gattserverdisconnected', () => {
+        state.hr.connected = false;
+        state.liveHr = 0;
+        setSensorBtnState('btnBleHr', '');
+        renderLiveMetrics();
+        toast('Puls getrennt');
+      });
+
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(HR_SVC);
+      const char = await service.getCharacteristic(HR_MEAS);
+      await char.startNotifications();
+      char.addEventListener('characteristicvaluechanged', ev => {
+        const dv = ev.target.value;
+        if (!dv || dv.byteLength < 2 || state.demo) return;
+        const flags = dv.getUint8(0);
+        const bpm = (flags & 0x01) ? dv.getUint16(1, true) : dv.getUint8(1);
+        state.liveHr = bpm;
+        renderLiveMetrics();
+      });
+
+      state.hr.connected = true;
+      setSensorBtnState('btnBleHr', 'connected');
+      toast('Puls verbunden', 'ok');
+    } catch (err) {
+      setSensorBtnState('btnBleHr', '');
+      if (err && err.name !== 'NotFoundError') {
+        toast('Puls Fehler: ' + err.message, 'err');
+      }
+    }
+  }
+
+  /* =========================================================
+     WEB BLUETOOTH: CADENCE SENSOR (CSC 0x1816)
+     ========================================================= */
+  async function toggleCsc() {
+    if (state.csc.connected && state.csc.device) {
+      try { state.csc.device.gatt.disconnect(); } catch (_) {}
+      return;
+    }
+    if (!navigator.bluetooth) {
+      toast('Web Bluetooth nicht verfügbar (Bluefy nutzen)', 'err');
+      return;
+    }
+    try {
+      setSensorBtnState('btnBleRpm', 'connecting');
+      const device = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [CSC_SVC] }]
+      });
+      state.csc.device = device;
+      state.csc.prevRevs = null;
+      state.csc.prevTime = null;
+      state.csc.lastCrankMs = 0;
+
+      device.addEventListener('gattserverdisconnected', () => {
+        state.csc.connected = false;
+        state.csc.prevRevs = null;
+        state.csc.prevTime = null;
+        state.liveRpm = 0;
+        setSensorBtnState('btnBleRpm', '');
+        renderLiveMetrics();
+        toast('RPM-Sensor getrennt');
+      });
+
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(CSC_SVC);
+      const char = await service.getCharacteristic(CSC_MEAS);
+      await char.startNotifications();
+      char.addEventListener('characteristicvaluechanged', onCscData);
+
+      state.csc.connected = true;
+      setSensorBtnState('btnBleRpm', 'connected');
+      toast('RPM-Sensor verbunden', 'ok');
+    } catch (err) {
+      setSensorBtnState('btnBleRpm', '');
+      if (err && err.name !== 'NotFoundError') {
+        toast('RPM Fehler: ' + err.message, 'err');
+      }
+    }
+  }
+
+  function onCscData(ev) {
+    const dv = ev.target.value;
+    if (!dv || dv.byteLength < 1 || state.demo) return;
+    const flags = dv.getUint8(0);
+    let offset = 1;
+
+    if (flags & 0x01) offset += 6; // Wheel Rev Data Present
+    if (flags & 0x02) { // Crank Rev Data Present
+      if (offset + 4 <= dv.byteLength) {
+        const cumRevs = dv.getUint16(offset, true);
+        const lastTime = dv.getUint16(offset + 2, true); // 1/1024 s
+
+        if (state.csc.prevRevs !== null && state.csc.prevTime !== null) {
+          const deltaRevs = (cumRevs - state.csc.prevRevs + 65536) % 65536;
+          const deltaTime = (lastTime - state.csc.prevTime + 65536) % 65536;
+          if (deltaRevs > 0 && deltaTime > 0) {
+            const rpm = Math.round((deltaRevs / (deltaTime / 1024)) * 60);
+            state.liveRpm = Math.max(0, Math.min(220, rpm));
+            state.csc.lastCrankMs = Date.now();
+            renderLiveMetrics();
+          }
+        }
+        state.csc.prevRevs = cumRevs;
+        state.csc.prevTime = lastTime;
+      }
+    }
+  }
+
+  /* =========================================================
+     ERG TARGET POWER CONTROLS
+     ========================================================= */
+  function setStepSize(step) {
+    state.stepSize = step;
+    document.getElementById('step5Btn').classList.toggle('active', step === 5);
+    document.getElementById('step10Btn').classList.toggle('active', step === 10);
+  }
+
+  function changeTargetWatt(dir) {
+    const next = Math.max(30, Math.min(600, state.targetWatt + dir * state.stepSize));
+    state.targetWatt = next;
+    document.getElementById('valTargetWatt').textContent = next;
+    document.getElementById('subTargetW').textContent = next + ' W';
+    sendTargetPowerDebounced(next);
+  }
+
+  /* =========================================================
+     DEMO MODE & 1-SECOND ENGINE
+     ========================================================= */
+  function toggleDemo() {
+    state.demo = !state.demo;
+    document.getElementById('btnDemo').classList.toggle('demo-on', state.demo);
+    if (!state.demo) {
+      if (!state.d100.connected) state.liveWatt = 0;
+      if (!state.hr.connected) state.liveHr = 0;
+      if (!state.csc.connected) state.liveRpm = 0;
+      renderLiveMetrics();
+      toast('Demo beendet');
+    } else {
+      state.demoHrFloat = 112;
+      state.demoRpmFloat = 88;
+      toast('Demo aktiv', 'ok');
+    }
+  }
+
+  function tickSecond() {
+    // Update local clock
+    document.getElementById('clockVal').textContent = fmtClock(new Date());
+
+    // Cadence watchdog (3.5s)
+    if (state.csc.connected && !state.demo && state.csc.lastCrankMs > 0) {
+      if (Date.now() - state.csc.lastCrankMs > 3500 && state.liveRpm !== 0) {
+        state.liveRpm = 0;
+        renderLiveMetrics();
+      }
+    }
+
+    // Demo simulator
+    if (state.demo) {
+      const jitterW = Math.round((Math.random() - 0.5) * 8); // ±4 W
+      state.liveWatt = Math.max(0, state.targetWatt + jitterW);
+
+      const targetHr = Math.min(188, 92 + state.targetWatt * 0.34);
+      state.demoHrFloat += (targetHr - state.demoHrFloat) * 0.05 + (Math.random() - 0.5) * 1.2;
+      state.liveHr = Math.round(Math.max(60, Math.min(195, state.demoHrFloat)));
+
+      state.demoRpmFloat += (88.5 - state.demoRpmFloat) * 0.15 + (Math.random() - 0.5) * 2.2;
+      state.liveRpm = Math.round(Math.max(78, Math.min(98, state.demoRpmFloat)));
+      renderLiveMetrics();
+    }
+
+    // Workout recording at exact 1 Hz
+    if (state.isRunning && !state.isPaused) {
+      state.elapsedSec += 1;
+      const w = state.liveWatt;
+      const hr = state.liveHr;
+      const rpm = state.liveRpm;
+
+      state.samples.push([state.elapsedSec, w, hr, rpm, state.targetWatt]);
+
+      state.sumW += w;
+      state.countW += 1;
+      if (w > state.maxW) state.maxW = w;
+
+      if (hr > 0) { state.sumHr += hr; state.countHr += 1; }
+      if (rpm > 0) { state.sumRpm += rpm; state.countRpm += 1; }
+
+      renderLiveMetrics();
+    }
+  }
+
+  function renderLiveMetrics() {
+    document.getElementById('valLiveWatt').textContent = state.liveWatt;
+    document.getElementById('valAvgWatt').textContent = state.countW > 0 ? Math.round(state.sumW / state.countW) : 0;
+    document.getElementById('subMaxW').textContent = state.maxW + ' W';
+    document.getElementById('valLiveHr').textContent = state.liveHr > 0 ? state.liveHr : '--';
+    document.getElementById('subAvgHr').textContent = state.countHr > 0 ? Math.round(state.sumHr / state.countHr) : '--';
+    document.getElementById('valLiveRpm').textContent = state.liveRpm;
+    document.getElementById('subAvgRpm').textContent = state.countRpm > 0 ? Math.round(state.sumRpm / state.countRpm) : '--';
+
+    const elElap = document.getElementById('elapsedVal');
+    elElap.textContent = fmtDuration(state.elapsedSec);
+    elElap.classList.toggle('recording', state.isRunning && !state.isPaused);
+  }
+
+  /* =========================================================
+     WORKOUT TRANSPORT: START / PAUSE / STOP & SAVE
+     ========================================================= */
+  function toggleStartPause() {
+    const btn = document.getElementById('btnStartPause');
+    const stopBtn = document.getElementById('btnStopSave');
+
+    if (!state.isRunning) {
+      state.isRunning = true;
+      state.isPaused = false;
+      state.elapsedSec = 0;
+      state.rideStartIso = new Date().toISOString();
+      state.samples = [];
+      state.sumW = 0; state.countW = 0; state.maxW = 0;
+      state.sumHr = 0; state.countHr = 0;
+      state.sumRpm = 0; state.countRpm = 0;
+
+      btn.textContent = 'Pause';
+      btn.className = 'pill-btn paused';
+      stopBtn.disabled = false;
+      requestWakeLock();
+      renderLiveMetrics();
+      toast('Aufzeichnung gestartet', 'ok');
+    } else if (!state.isPaused) {
+      state.isPaused = true;
+      btn.textContent = 'Weiter';
+      btn.className = 'pill-btn primary';
+      toast('Pausiert');
+    } else {
+      state.isPaused = false;
+      btn.textContent = 'Pause';
+      btn.className = 'pill-btn paused';
+      requestWakeLock();
+      toast('Fortgesetzt', 'ok');
+    }
+  }
+
+  function stopAndSaveRide() {
+    if (!state.isRunning) return;
+    state.isRunning = false;
+    state.isPaused = false;
+    releaseWakeLock();
+
+    const btn = document.getElementById('btnStartPause');
+    btn.textContent = 'Start';
+    btn.className = 'pill-btn primary';
+    document.getElementById('btnStopSave').disabled = true;
+
+    if (state.samples.length === 0) {
+      toast('Keine Daten zum Speichern');
+      return;
+    }
+
+    const startIso = state.rideStartIso || new Date().toISOString();
+    const d = new Date(startIso);
+    const defaultName = 'D100 Training ' +
+      d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ' +
+      d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+    const ride = {
+      id: 'ride_' + Date.now(),
+      name: defaultName,
+      dateIso: startIso,
+      durationSec: state.elapsedSec,
+      samples: state.samples.slice()
+    };
+
+    state.rides.unshift(ride);
+    saveRidesToStorage();
+    state.selectedRideId = ride.id;
+    state.selectedMinute = null;
+    state.scrubIdx = null;
+
+    // Reset live session counters
+    state.elapsedSec = 0;
+    state.samples = [];
+    state.sumW = 0; state.countW = 0; state.maxW = 0;
+    state.sumHr = 0; state.countHr = 0;
+    state.sumRpm = 0; state.countRpm = 0;
+    renderLiveMetrics();
+
+    toast('Training gespeichert', 'ok');
+    openAnalysisView();
+  }
+
+  /* =========================================================
+     STORAGE & SEED EXAMPLE RIDE
+     ========================================================= */
+  function createSeedRide() {
+    // 25-minute (1500s) realistic Sweetspot interval workout
+    const samples = [];
+    let hr = 104;
+    const totalSec = 25 * 60;
+    for (let s = 1; s <= totalSec; s++) {
+      const m = (s - 1) / 60;
+      let targetW = 135;
+      if (m < 4) targetW = 120 + Math.round((m / 4) * 35); // Warmup
+      else if (m < 10) targetW = 215; // Interval 1
+      else if (m < 13) targetW = 130; // Recovery 1
+      else if (m < 19) targetW = 225; // Interval 2
+      else if (m < 22) targetW = 130; // Recovery 2
+      else targetW = 115; // Cooldown
+
+      const wave = Math.sin(s * 0.13) * 3 + (Math.cos(s * 0.41) * 2.5);
+      const w = Math.max(0, Math.round(targetW + wave));
+      const targetHr = 96 + targetW * 0.34 + (m > 12 ? 5 : 0);
+      hr += (targetHr - hr) * 0.035;
+      const rpm = Math.round((targetW > 180 ? 90 : 84) + Math.sin(s * 0.09) * 3);
+      samples.push([s, w, Math.round(hr), rpm, targetW]);
+    }
+    return {
+      id: 'seed_sweetspot_25m',
+      name: '[Beispiel] Sweetspot Intervalle',
+      dateIso: new Date(Date.now() - 86400000).toISOString(),
+      durationSec: totalSec,
+      samples
+    };
+  }
+
+  function loadRidesFromStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          state.rides = parsed;
+          updateRideCountBadges();
+          return;
+        }
+      }
+    } catch (_) {}
+    state.rides = [createSeedRide()];
+    saveRidesToStorage();
+  }
+
+  function saveRidesToStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.rides));
+    } catch (e) {
+      toast('Speicher voll – ältere Fahrten löschen', 'err');
+    }
+    updateRideCountBadges();
+  }
+
+  function updateRideCountBadges() {
+    document.getElementById('rideCountBadge').textContent = state.rides.length;
+    document.getElementById('listCountLabel').textContent = state.rides.length;
+  }
+
+  /* =========================================================
+     VIEW SWITCHING & ANALYSIS RENDERING
+     ========================================================= */
+  function openAnalysisView() {
+    document.getElementById('viewCockpit').classList.remove('active');
+    document.getElementById('viewAnalysis').classList.add('active');
+    if (!state.selectedRideId && state.rides.length > 0) {
+      state.selectedRideId = state.rides[0].id;
+    }
+    renderRideList();
+    renderSelectedRide();
+  }
+
+  function openCockpitView() {
+    document.getElementById('viewAnalysis').classList.remove('active');
+    document.getElementById('viewCockpit').classList.add('active');
+  }
+
+  function getSelectedRide() {
+    return state.rides.find(r => r.id === state.selectedRideId) || state.rides[0] || null;
+  }
+
+  function computeRideStats(ride) {
+    const smp = ride.samples || [];
+    let sumW = 0, maxW = 0, sumHr = 0, cntHr = 0, maxHr = 0, sumRpm = 0, cntRpm = 0;
+    for (let i = 0; i < smp.length; i++) {
+      const w = smp[i][1] || 0;
+      const hr = smp[i][2] || 0;
+      const rpm = smp[i][3] || 0;
+      sumW += w;
+      if (w > maxW) maxW = w;
+      if (hr > 0) { sumHr += hr; cntHr++; if (hr > maxHr) maxHr = hr; }
+      if (rpm > 0) { sumRpm += rpm; cntRpm++; }
+    }
+    const n = smp.length || 1;
+    return {
+      dur: ride.durationSec || smp.length,
+      avgW: Math.round(sumW / n),
+      maxW,
+      avgHr: cntHr ? Math.round(sumHr / cntHr) : 0,
+      maxHr,
+      avgRpm: cntRpm ? Math.round(sumRpm / cntRpm) : 0,
+      kj: Math.round(sumW / 1000)
+    };
+  }
+
+  function computeMinuteBuckets(ride) {
+    const smp = ride.samples || [];
+    const map = new Map();
+    for (let i = 0; i < smp.length; i++) {
+      const [sec, w, hr, rpm, tw] = smp[i];
+      const minIdx = Math.floor(Math.max(0, sec - 1) / 60);
+      let b = map.get(minIdx);
+      if (!b) {
+        b = { min: minIdx + 1, sumW: 0, maxW: 0, cntW: 0, sumHr: 0, cntHr: 0, sumRpm: 0, cntRpm: 0, sumTw: 0, cntTw: 0 };
+        map.set(minIdx, b);
+      }
+      b.sumW += (w || 0); b.cntW++;
+      if ((w || 0) > b.maxW) b.maxW = w || 0;
+      if (hr > 0) { b.sumHr += hr; b.cntHr++; }
+      if (rpm > 0) { b.sumRpm += rpm; b.cntRpm++; }
+      if (tw > 0) { b.sumTw += tw; b.cntTw++; }
+    }
+    const arr = Array.from(map.values()).sort((a, b) => a.min - b.min);
+    return arr.map(b => ({
+      min: b.min,
+      avgW: b.cntW ? Math.round(b.sumW / b.cntW) : 0,
+      maxW: b.maxW,
+      avgHr: b.cntHr ? Math.round(b.sumHr / b.cntHr) : 0,
+      avgRpm: b.cntRpm ? Math.round(b.sumRpm / b.cntRpm) : 0,
+      avgTarget: b.cntTw ? Math.round(b.sumTw / b.cntTw) : 0
+    }));
+  }
+
+  function renderRideList() {
+    const list = document.getElementById('rideList');
+    list.innerHTML = '';
+    if (state.rides.length === 0) {
+      list.innerHTML = '<div style="font-size:12px;color:var(--dim);padding:8px;">Keine Fahrten gespeichert.</div>';
+      return;
+    }
+    state.rides.forEach(ride => {
+      const st = computeRideStats(ride);
+      const item = document.createElement('div');
+      item.className = 'ride-item' + (ride.id === state.selectedRideId ? ' active' : '');
+      item.onclick = () => {
+        state.selectedRideId = ride.id;
+        state.selectedMinute = null;
+        state.scrubIdx = null;
+        renderRideList();
+        renderSelectedRide();
+      };
+
+      const top = document.createElement('div');
+      top.className = 'ride-item-top';
+
+      const name = document.createElement('div');
+      name.className = 'ride-name';
+      name.textContent = ride.name;
+
+      const del = document.createElement('button');
+      del.className = 'icon-btn del';
+      del.type = 'button';
+      del.title = 'Löschen';
+      del.innerHTML = '&times;';
+      del.onclick = (e) => {
+        e.stopPropagation();
+        deleteRide(ride.id);
+      };
+
+      top.appendChild(name);
+      top.appendChild(del);
+
+      const dt = document.createElement('div');
+      dt.className = 'ride-date tabular';
+      dt.textContent = fmtDateShort(ride.dateIso) + ' · ' + fmtDuration(st.dur);
+
+      const stats = document.createElement('div');
+      stats.className = 'ride-stats tabular';
+      stats.innerHTML =
+        `<span class="w">${st.avgW} W</span>` +
+        `<span class="h">${st.avgHr ? st.avgHr + ' BPM' : '--'}</span>` +
+        `<span class="r">${st.avgRpm ? st.avgRpm + ' RPM' : '--'}</span>`;
+
+      item.appendChild(top);
+      item.appendChild(dt);
+      item.appendChild(stats);
+      list.appendChild(item);
+    });
+  }
+
+  function deleteRide(id) {
+    state.rides = state.rides.filter(r => r.id !== id);
+    if (state.selectedRideId === id) {
+      state.selectedRideId = state.rides[0] ? state.rides[0].id : null;
+    }
+    saveRidesToStorage();
+    renderRideList();
+    renderSelectedRide();
+    toast('Fahrt gelöscht');
+  }
+
+  function renameSelectedRide(newName) {
+    const ride = getSelectedRide();
+    if (!ride) return;
+    ride.name = (newName || '').trim() || 'D100 Training';
+    saveRidesToStorage();
+    renderRideList();
+  }
+
+  function renderSelectedRide() {
+    const ride = getSelectedRide();
+    const detail = document.getElementById('analysisDetail');
+    if (!ride) {
+      detail.style.opacity = '0.35';
+      return;
+    }
+    detail.style.opacity = '1';
+
+    const st = computeRideStats(ride);
+    document.getElementById('rideNameInput').value = ride.name;
+    document.getElementById('rideDateSub').textContent = fmtDateShort(ride.dateIso);
+
+    document.getElementById('kpiDur').textContent = fmtDuration(st.dur);
+    document.getElementById('kpiAvgW').textContent = st.avgW + ' W';
+    document.getElementById('kpiMaxW').textContent = st.maxW + ' W';
+    document.getElementById('kpiAvgHr').textContent = st.avgHr ? st.avgHr + ' BPM' : '--';
+    document.getElementById('kpiMaxHr').textContent = st.maxHr ? st.maxHr + ' BPM' : '--';
+    document.getElementById('kpiAvgRpm').textContent = st.avgRpm ? st.avgRpm + ' RPM' : '--';
+    document.getElementById('kpiKj').textContent = st.kj + ' kJ';
+
+    renderMinuteTable(ride);
+    drawAnalysisChart();
+  }
+
+  function renderMinuteTable(ride) {
+    const buckets = computeMinuteBuckets(ride);
+    const tbody = document.getElementById('minuteTableBody');
+    tbody.innerHTML = '';
+
+    buckets.forEach((b, idx) => {
+      const tr = document.createElement('tr');
+      if (state.selectedMinute === b.min) tr.className = 'selected';
+      tr.innerHTML =
+        `<td>Min ${b.min}</td>` +
+        `<td style="color:var(--amber)">${b.avgW} W</td>` +
+        `<td>${b.maxW} W</td>` +
+        `<td style="color:var(--rose)">${b.avgHr || '--'}</td>` +
+        `<td style="color:var(--cyan)">${b.avgRpm || '--'}</td>`;
+      tr.onclick = () => {
+        state.selectedMinute = b.min;
+        if (state.chartRes === 'minute') {
+          state.scrubIdx = idx;
+        } else {
+          // Jump to midpoint of that minute in second mode
+          const targetSec = (b.min - 1) * 60 + 30;
+          const sIdx = ride.samples.findIndex(s => s[0] >= targetSec);
+          state.scrubIdx = sIdx >= 0 ? sIdx : ride.samples.length - 1;
+        }
+        renderMinuteTable(ride);
+        drawAnalysisChart();
+      };
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* =========================================================
+     HIGH-PRECISION HTML5 CANVAS GRAPH (HiDPI + SCRUBBING)
+     ========================================================= */
+  function setChartResolution(res) {
+    state.chartRes = res;
+    state.scrubIdx = null;
+    document.getElementById('resMinBtn').classList.toggle('active', res === 'minute');
+    document.getElementById('resSecBtn').classList.toggle('active', res === 'second');
+    drawAnalysisChart();
+  }
+
+  function toggleSeries(key) {
+    state.series[key] = !state.series[key];
+    const map = { w: 'togW', hr: 'togHr', rpm: 'togRpm', target: 'togTarget' };
+    document.getElementById(map[key]).classList.toggle('on', state.series[key]);
+    drawAnalysisChart();
+  }
+
+  function getChartSeriesData(ride) {
+    if (state.chartRes === 'minute') {
+      const buckets = computeMinuteBuckets(ride);
+      return buckets.map(b => ({
+        label: `Min ${b.min}`,
+        min: b.min,
+        w: b.avgW,
+        maxW: b.maxW,
+        hr: b.avgHr,
+        rpm: b.avgRpm,
+        target: b.avgTarget
+      }));
+    }
+    return (ride.samples || []).map(s => ({
+      label: fmtDuration(s[0]),
+      min: Math.floor(Math.max(0, s[0] - 1) / 60) + 1,
+      w: s[1] || 0,
+      maxW: s[1] || 0,
+      hr: s[2] || 0,
+      rpm: s[3] || 0,
+      target: s[4] || 0
+    }));
+  }
+
+  let chartMeta = { padL: 42, padR: 40, padT: 14, padB: 26, plotW: 1, plotH: 1, points: [] };
+
+  function drawAnalysisChart() {
+    const ride = getSelectedRide();
+    const canvas = document.getElementById('analysisCanvas');
+    if (!canvas || !ride) return;
+
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const wCss = Math.max(200, Math.floor(rect.width));
+    const hCss = Math.max(160, Math.floor(rect.height));
+    const dpr = window.devicePixelRatio || 1;
+
+    canvas.width = Math.floor(wCss * dpr);
+    canvas.height = Math.floor(hCss * dpr);
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, wCss, hCss);
+
+    const pts = getChartSeriesData(ride);
+    chartMeta.points = pts;
+    if (pts.length === 0) return;
+
+    const padL = 42, padR = 40, padT = 14, padB = 24;
+    const plotW = wCss - padL - padR;
+    const plotH = hCss - padT - padB;
+    chartMeta.padL = padL; chartMeta.padR = padR;
+    chartMeta.padT = padT; chartMeta.padB = padB;
+    chartMeta.plotW = plotW; chartMeta.plotH = plotH;
+
+    // Scales: Left Y = Watt, Right Y = HR & RPM
+    let maxW = 100;
+    let maxRight = 180;
+    for (let i = 0; i < pts.length; i++) {
+      if (pts[i].w > maxW) maxW = pts[i].w;
+      if (pts[i].target > maxW) maxW = pts[i].target;
+      if (pts[i].hr > maxRight) maxRight = pts[i].hr;
+      if (pts[i].rpm > maxRight) maxRight = pts[i].rpm;
+    }
+    maxW = Math.ceil((maxW * 1.12) / 50) * 50;
+    maxRight = Math.ceil((maxRight * 1.08) / 20) * 20;
+
+    const xAt = (i) => pts.length === 1 ? padL + plotW / 2 : padL + (i / (pts.length - 1)) * plotW;
+    const yW = (v) => padT + plotH - (v / maxW) * plotH;
+    const yR = (v) => padT + plotH - (v / maxRight) * plotH;
+
+    // Horizontal Grid & Y Labels
+    ctx.lineWidth = 1;
+    ctx.font = '700 10px ' + getComputedStyle(document.body).fontFamily;
+    for (let g = 0; g <= 4; g++) {
+      const frac = g / 4;
+      const y = padT + plotH * (1 - frac);
+      ctx.strokeStyle = '#1f1f26';
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL + plotW, y);
+      ctx.stroke();
+
+      // Left Watt Axis
+      ctx.fillStyle = '#a1a1aa';
+      ctx.textAlign = 'right';
+      ctx.fillText(Math.round(maxW * frac) + 'W', padL - 6, y + 3);
+
+      // Right HR/RPM Axis
+      ctx.fillStyle = '#71717a';
+      ctx.textAlign = 'left';
+      ctx.fillText(Math.round(maxRight * frac), padL + plotW + 6, y + 3);
+    }
+
+    // X-Axis Minute Markers
+    ctx.fillStyle = '#71717a';
+    ctx.textAlign = 'center';
+    const maxLabels = Math.max(4, Math.floor(plotW / 58));
+    const step = Math.max(1, Math.ceil(pts.length / maxLabels));
+    for (let i = 0; i < pts.length; i += step) {
+      const x = xAt(i);
+      ctx.fillText(pts[i].label, x, hCss - 7);
+    }
+
+    // Highlight selected minute band if set
+    if (state.selectedMinute !== null) {
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.10)';
+      if (state.chartRes === 'minute') {
+        const idx = pts.findIndex(p => p.min === state.selectedMinute);
+        if (idx >= 0) {
+          const bw = pts.length > 1 ? plotW / (pts.length - 1) : plotW;
+          ctx.fillRect(Math.max(padL, xAt(idx) - bw / 2), padT, Math.min(bw, plotW), plotH);
+        }
+      } else {
+        const first = pts.findIndex(p => p.min === state.selectedMinute);
+        let last = first;
+        while (last + 1 < pts.length && pts[last + 1].min === state.selectedMinute) last++;
+        if (first >= 0) {
+          const x1 = xAt(first), x2 = xAt(last);
+          ctx.fillRect(x1, padT, Math.max(3, x2 - x1), plotH);
+        }
+      }
+    }
+
+    // Helper to draw line series
+    function drawLine(getter, yFn, color, width, dashed, fillGrad) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineJoin = 'round';
+      if (dashed) ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < pts.length; i++) {
+        const val = getter(pts[i]);
+        if (val === null || val === undefined) continue;
+        const x = xAt(i), y = yFn(val);
+        if (!started) { ctx.moveTo(x, y); started = true; }
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      if (fillGrad && started) {
+        ctx.lineTo(xAt(pts.length - 1), padT + plotH);
+        ctx.lineTo(xAt(0), padT + plotH);
+        ctx.closePath();
+        const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+        grad.addColorStop(0, 'rgba(245, 158, 11, 0.24)');
+        grad.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (state.series.target) drawLine(p => p.target > 0 ? p.target : null, yW, '#71717a', 1.3, true, false);
+    if (state.series.w)      drawLine(p => p.w, yW, '#f59e0b', 2.2, false, true);
+    if (state.series.hr)     drawLine(p => p.hr > 0 ? p.hr : null, yR, '#f43f5e', 1.9, false, false);
+    if (state.series.rpm)    drawLine(p => p.rpm > 0 ? p.rpm : null, yR, '#06b6d4', 1.7, false, false);
+
+    // Crosshair & Scrubbed Point
+    const idx = state.scrubIdx !== null ? Math.max(0, Math.min(pts.length - 1, state.scrubIdx)) : null;
+    if (idx !== null) {
+      const p = pts[idx];
+      const cx = xAt(idx);
+      ctx.strokeStyle = 'rgba(250, 250, 250, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx, padT);
+      ctx.lineTo(cx, padT + plotH);
+      ctx.stroke();
+
+      const dot = (y, col) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(cx, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#09090b';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      };
+      if (state.series.w) dot(yW(p.w), '#f59e0b');
+      if (state.series.hr && p.hr > 0) dot(yR(p.hr), '#f43f5e');
+      if (state.series.rpm && p.rpm > 0) dot(yR(p.rpm), '#06b6d4');
+
+      document.getElementById('scrubTime').textContent = p.label;
+      const maxStr = state.chartRes === 'minute' ? ` (Max ${p.maxW} W)` : '';
+      document.getElementById('scrubMetrics').innerHTML =
+        `<span style="color:var(--amber)">${p.w} W${maxStr}</span>` +
+        `<span style="color:var(--rose)">${p.hr ? p.hr + ' BPM' : '-- BPM'}</span>` +
+        `<span style="color:var(--cyan)">${p.rpm ? p.rpm + ' RPM' : '-- RPM'}</span>`;
+    } else {
+      document.getElementById('scrubTime').textContent = 'Tippe oder ziehe über den Graph';
+      document.getElementById('scrubMetrics').innerHTML = '';
+    }
+  }
+
+  function handleCanvasPointer(clientX) {
+    const canvas = document.getElementById('analysisCanvas');
+    if (!canvas || chartMeta.points.length === 0) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const frac = Math.max(0, Math.min(1, (x - chartMeta.padL) / chartMeta.plotW));
+    const idx = Math.round(frac * (chartMeta.points.length - 1));
+    state.scrubIdx = idx;
+    state.selectedMinute = chartMeta.points[idx].min;
+    drawAnalysisChart();
+  }
+
+  function initCanvasEvents() {
+    const canvas = document.getElementById('analysisCanvas');
+    let dragging = false;
+
+    canvas.addEventListener('mousedown', e => { dragging = true; handleCanvasPointer(e.clientX); });
+    window.addEventListener('mouseup', () => { dragging = false; });
+    canvas.addEventListener('mousemove', e => { if (dragging || e.buttons === 0) handleCanvasPointer(e.clientX); });
+
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length > 0) {
+        e.preventDefault();
+        handleCanvasPointer(e.touches[0].clientX);
+      }
+    }, { passive: false });
+    canvas.addEventListener('touchmove', e => {
+      if (e.touches.length > 0) {
+        e.preventDefault();
+        handleCanvasPointer(e.touches[0].clientX);
+      }
+    }, { passive: false });
+
+    window.addEventListener('resize', () => {
+      if (document.getElementById('viewAnalysis').classList.contains('active')) {
+        drawAnalysisChart();
+      }
+    });
+  }
+
+  /* =========================================================
+     EXPORT: TCX, TCX FALLBACK MODAL, CHAT MINUTES, JSON
+     ========================================================= */
+  function buildTcxXml(ride) {
+    const st = computeRideStats(ride);
+    const startMs = new Date(ride.dateIso || Date.now()).getTime();
+    const startIso = new Date(startMs).toISOString();
+    const lines = [];
+    lines.push('<?xml version="1.0" encoding="UTF-8"?>');
+    lines.push('<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">');
+    lines.push('  <Activities>');
+    lines.push('    <Activity Sport="Biking">');
+    lines.push(`      <Id>${startIso}</Id>`);
+    lines.push(`      <Lap StartTime="${startIso}">`);
+    lines.push(`        <TotalTimeSeconds>${st.dur}</TotalTimeSeconds>`);
+    lines.push('        <DistanceMeters>0</DistanceMeters>');
+    lines.push(`        <Calories>${Math.round(st.kj * 1.05)}</Calories>`);
+    if (st.avgHr > 0) lines.push(`        <AverageHeartRateBpm><Value>${st.avgHr}</Value></AverageHeartRateBpm>`);
+    if (st.maxHr > 0) lines.push(`        <MaximumHeartRateBpm><Value>${st.maxHr}</Value></MaximumHeartRateBpm>`);
+    lines.push('        <Intensity>Active</Intensity>');
+    lines.push('        <TriggerMethod>Manual</TriggerMethod>');
+    lines.push('        <Track>');
+
+    (ride.samples || []).forEach(s => {
+      const [sec, w, hr, rpm] = s;
+      const tIso = new Date(startMs + sec * 1000).toISOString();
+      lines.push('          <Trackpoint>');
+      lines.push(`            <Time>${tIso}</Time>`);
+      if (hr > 0) lines.push(`            <HeartRateBpm><Value>${hr}</Value></HeartRateBpm>`);
+      if (rpm > 0) lines.push(`            <Cadence>${rpm}</Cadence>`);
+      lines.push('            <Extensions><ns3:TPX>');
+      lines.push(`              <ns3:Watts>${w || 0}</ns3:Watts>`);
+      lines.push('            </ns3:TPX></Extensions>');
+      lines.push('          </Trackpoint>');
+    });
+
+    lines.push('        </Track>');
+    lines.push('      </Lap>');
+    lines.push('    </Activity>');
+    lines.push('  </Activities>');
+    lines.push('</TrainingCenterDatabase>');
+    return lines.join('\n');
+  }
+
+  function triggerBlobDownload(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function safeFilename(name, ext) {
+    return (name || 'D100_Training').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) + '.' + ext;
+  }
+
+  function downloadTcx() {
+    const ride = getSelectedRide();
+    if (!ride) return;
+    const xml = buildTcxXml(ride);
+    triggerBlobDownload(xml, safeFilename(ride.name, 'tcx'), 'application/vnd.garmin.tcx+xml');
+    toast('TCX heruntergeladen', 'ok');
+  }
+
+  function openTcxTextModal() {
+    const ride = getSelectedRide();
+    if (!ride) return;
+    const xml = buildTcxXml(ride);
+    document.getElementById('tcxTextArea').value = xml;
+    const link = document.getElementById('tcxDataLink');
+    link.href = 'data:application/xml;charset=utf-8,' + encodeURIComponent(xml);
+    link.download = safeFilename(ride.name, 'tcx');
+    document.getElementById('tcxModal').classList.add('open');
+  }
+
+  function closeTcxModal() {
+    document.getElementById('tcxModal').classList.remove('open');
+  }
+
+  function copyTcxText() {
+    const txt = document.getElementById('tcxTextArea').value;
+    if (copyTextSafe(txt)) toast('TCX in Zwischenablage kopiert', 'ok');
+    else toast('Kopieren fehlgeschlagen', 'err');
+  }
+
+  function copyChatMinutes() {
+    const ride = getSelectedRide();
+    if (!ride) return;
+    const st = computeRideStats(ride);
+    const buckets = computeMinuteBuckets(ride);
+    const rows = [
+      `${ride.name} (${fmtDateShort(ride.dateIso)})`,
+      `Dauer: ${fmtDuration(st.dur)} | Ø ${st.avgW}W (Max ${st.maxW}W) | Ø ${st.avgHr || '--'} BPM | Ø ${st.avgRpm || '--'} RPM | ${st.kj} kJ`,
+      'Min | Ø Watt | Max W | Ø Puls | Ø RPM',
+      ...buckets.map(b => `${String(b.min).padStart(2, '0')}  | ${String(b.avgW).padStart(5, ' ')}W | ${String(b.maxW).padStart(4, ' ')}W | ${String(b.avgHr || '--').padStart(6, ' ')} | ${String(b.avgRpm || '--').padStart(5, ' ')}`)
+    ];
+    if (copyTextSafe(rows.join('\n'))) toast('Minuten-Tabelle kopiert', 'ok');
+    else toast('Kopieren fehlgeschlagen', 'err');
+  }
+
+  function downloadJson() {
+    const ride = getSelectedRide();
+    if (!ride) return;
+    triggerBlobDownload(JSON.stringify(ride, null, 2), safeFilename(ride.name, 'json'), 'application/json');
+    toast('JSON Backup gespeichert', 'ok');
+  }
+
+  /* =========================================================
+     IMPORT: TCX XML & JSON
+     ========================================================= */
+  function openImportModal() {
+    document.getElementById('importTextArea').value = '';
+    document.getElementById('importFileInput').value = '';
+    document.getElementById('importModal').classList.add('open');
+  }
+
+  function closeImportModal() {
+    document.getElementById('importModal').classList.remove('open');
+  }
+
+  function handleImportFile(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.getElementById('importTextArea').value = reader.result || '';
+    };
+    reader.readAsText(file);
+  }
+
+  function parseTcxXml(xmlText) {
+    const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+    const tps = doc.getElementsByTagName('Trackpoint');
+    if (!tps || tps.length === 0) throw new Error('Keine Trackpoints in TCX gefunden');
+
+    let startMs = null;
+    const samples = [];
+    for (let i = 0; i < tps.length; i++) {
+      const tp = tps[i];
+      const timeEl = tp.getElementsByTagName('Time')[0];
+      const tMs = timeEl ? Date.parse(timeEl.textContent.trim()) : NaN;
+      if (startMs === null && !isNaN(tMs)) startMs = tMs;
+      const elapsedSec = (!isNaN(tMs) && startMs !== null) ? Math.max(1, Math.round((tMs - startMs) / 1000) || (i + 1)) : (i + 1);
+
+      let hr = 0;
+      const hrParent = tp.getElementsByTagName('HeartRateBpm')[0];
+      if (hrParent) {
+        const v = hrParent.getElementsByTagName('Value')[0];
+        if (v) hr = parseInt(v.textContent.trim(), 10) || 0;
+      }
+
+      let rpm = 0;
+      const cadEl = tp.getElementsByTagName('Cadence')[0];
+      if (cadEl) rpm = parseInt(cadEl.textContent.trim(), 10) || 0;
+
+      // Watts can be <ns3:Watts>, <Watts>, or any localName === 'Watts' inside TPX
+      let watts = 0;
+      const allNodes = tp.getElementsByTagName('*');
+      for (let k = 0; k < allNodes.length; k++) {
+        const ln = (allNodes[k].localName || allNodes[k].nodeName || '').toLowerCase();
+        if (ln === 'watts' || ln.endsWith(':watts')) {
+          watts = Math.round(parseFloat(allNodes[k].textContent.trim())) || 0;
+          break;
+        }
+      }
+      samples.push([elapsedSec, watts, hr, rpm, 0]);
+    }
+
+    const startIso = startMs ? new Date(startMs).toISOString() : new Date().toISOString();
+    const dur = samples.length > 0 ? samples[samples.length - 1][0] : 0;
+    return {
+      id: 'imp_' + Date.now(),
+      name: 'Import ' + fmtDateShort(startIso),
+      dateIso: startIso,
+      durationSec: dur,
+      samples
+    };
+  }
+
+  function parseAndImportText() {
+    const raw = (document.getElementById('importTextArea').value || '').trim();
+    if (!raw) {
+      toast('Bitte Datei wählen oder Text einfügen', 'err');
+      return;
+    }
+    try {
+      let ride;
+      if (raw.startsWith('{')) {
+        const obj = JSON.parse(raw);
+        if (!Array.isArray(obj.samples)) throw new Error('Ungültiges JSON-Format');
+        ride = {
+          id: 'imp_' + Date.now(),
+          name: obj.name || 'Import JSON',
+          dateIso: obj.dateIso || new Date().toISOString(),
+          durationSec: obj.durationSec || obj.samples.length,
+          samples: obj.samples
+        };
+      } else {
+        ride = parseTcxXml(raw);
+      }
+      state.rides.unshift(ride);
+      saveRidesToStorage();
+      state.selectedRideId = ride.id;
+      state.selectedMinute = null;
+      state.scrubIdx = null;
+      closeImportModal();
+      renderRideList();
+      renderSelectedRide();
+      toast('Training importiert', 'ok');
+    } catch (e) {
+      toast('Import-Fehler: ' + e.message, 'err');
+    }
+  }
+
+  /* =========================================================
+     EXPOSE TO INLINE HANDLERS & BOOT
+     ========================================================= */
+  window.toggleD100 = toggleD100;
+  window.toggleHr = toggleHr;
+  window.toggleCsc = toggleCsc;
+  window.toggleDemo = toggleDemo;
+  window.toggleStartPause = toggleStartPause;
+  window.stopAndSaveRide = stopAndSaveRide;
+  window.setStepSize = setStepSize;
+  window.changeTargetWatt = changeTargetWatt;
+  window.openAnalysisView = openAnalysisView;
+  window.openCockpitView = openCockpitView;
+  window.renameSelectedRide = renameSelectedRide;
+  window.setChartResolution = setChartResolution;
+  window.toggleSeries = toggleSeries;
+  window.downloadTcx = downloadTcx;
+  window.openTcxTextModal = openTcxTextModal;
+  window.closeTcxModal = closeTcxModal;
+  window.copyTcxText = copyTcxText;
+  window.copyChatMinutes = copyChatMinutes;
+  window.downloadJson = downloadJson;
+  window.openImportModal = openImportModal;
+  window.closeImportModal = closeImportModal;
+  window.handleImportFile = handleImportFile;
+  window.parseAndImportText = parseAndImportText;
+
+  loadRidesFromStorage();
+  initCanvasEvents();
+  document.getElementById('clockVal').textContent = fmtClock(new Date());
+  renderLiveMetrics();
+  setInterval(tickSecond, 1000);
+})();
+</script>
+</body>
+</html>
